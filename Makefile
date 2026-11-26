@@ -156,14 +156,15 @@ wp-version:
 
 # Syncs readme.txt's "Tested up to:" with the version we just tested against.
 # WordPress.org reads only major.minor there (7.1 covers 7.1.2), so the patch
-# level is dropped.
+# level is dropped, and so is a pre-release suffix: testing 7.2-RC3 (make
+# tested-up-to WP_VERSION=7.2-RC3) means "Tested up to: 7.2".
 .PHONY: tested-up-to
 tested-up-to: vendor
 	@$(WITH_TEST_ENV) $(MAKE) --no-print-directory _tested-up-to
 
 .PHONY: _tested-up-to
 _tested-up-to:
-	@version=$$($(WPCLI_SITE) core version 2>/dev/null | tr -d '\r\n' | cut -d. -f1,2); \
+	@version=$$($(WPCLI_SITE) core version 2>/dev/null | tr -d '\r\n' | sed -E 's/-.*//' | cut -d. -f1,2); \
 	if [ -z "$$version" ]; then echo "ERROR: could not determine WordPress version from the test environment."; exit 1; fi; \
 	current=$$(grep -E '^Tested up to:' readme.txt | sed -E 's/^Tested up to:[[:space:]]*//'); \
 	if [ "$$current" = "$$version" ]; then \
@@ -242,7 +243,7 @@ release: .releaseignore
 		echo "WARNING: Stable tag mismatch in readme.txt (expected $(VERSION))"; \
 	fi
 	# Ensure "Tested up to" reflects the WordPress version we actually tested against
-	@tested=$$($(TEST_SITE_RUNNING) && $(WPCLI_SITE) core version 2>/dev/null | tr -d '\r\n' | cut -d. -f1,2); \
+	@tested=$$($(TEST_SITE_RUNNING) && $(WPCLI_SITE) core version 2>/dev/null | tr -d '\r\n' | sed -E 's/-.*//' | cut -d. -f1,2); \
 	declared=$$(grep -E '^Tested up to:' readme.txt | sed -E 's/^Tested up to:[[:space:]]*//'); \
 	if [ -n "$$tested" ] && [ "$$tested" != "$$declared" ]; then \
 		echo "WARNING: readme.txt says 'Tested up to: $$declared' but the test environment runs $$tested. Run 'make tested-up-to'."; \
